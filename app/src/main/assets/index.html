@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>その場の一言</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 暗い会議室に、明るいスライドが1枚。蛍光ペンの黄色は「自分が指した所」だけに使う */
+:root{color-scheme:dark;--room:#16302f;--wall:#214341;--slide:#fbfaf5;--ink:#16302f;--soft:#b9ccc8;--pen:#ffc93c;--ok:#1f7a55;--ng:#c2452d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--room);color:#f2f5f1;font:400 16px/1.65 sans-serif;overflow-x:clip;line-break:strict}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;text-align:left}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}[hidden]{display:none!important}
+main{max-width:600px;margin:auto;padding:16px}
+.go{background:var(--pen);color:var(--ink);font-weight:700;font-size:17px;min-height:52px;padding:8px 20px;border-radius:10px;text-align:center;width:100%}
+.go:disabled{background:var(--wall);color:var(--soft)}
+.txt{min-height:48px;padding:0 4px;text-decoration:underline;text-underline-offset:4px;color:var(--soft)}
+#home h1{font-size:34px;line-height:1.25;padding-top:20px}
+#home>p{color:var(--soft);margin:6px 0 22px}
+#home h2{font-size:17px;margin:30px 0 6px}
+#types li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--wall)}
+#types span{color:var(--soft);font-variant-numeric:tabular-nums}
+#foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--soft);font-size:14px}
+.warn{background:var(--ng);color:#fff!important;border-radius:10px;padding:10px 14px;margin:12px 0!important}
+#play{min-height:100%;display:flex;flex-direction:column;gap:12px}
+#bar{position:sticky;top:0;background:var(--room);z-index:2;padding-top:8px;margin-top:-8px}
+#top{display:flex;align-items:center;gap:12px}
+#top p{flex:1;color:var(--soft);font-size:14px}
+#clock{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+#rest{height:4px;background:var(--wall)}#rest i{display:block;height:100%;background:var(--pen);transform-origin:left}
+#play h1{font-size:22px;line-height:1.4}
+#ready{display:grid;gap:16px;margin:auto 0}#ready p{color:var(--soft)}
+.slide{background:var(--slide);color:var(--ink);border-radius:6px;padding:16px 14px}
+.slide h2{font-size:19px;line-height:1.4;margin-bottom:8px}
+.slide svg{display:block;width:100%;max-width:420px;margin:4px auto 10px}
+.ln{display:block;width:100%;min-height:48px;padding:8px 10px;border-left:3px solid #ccd6d1;margin-top:8px;line-height:1.55}
+.ln.on{background:var(--pen);border-color:var(--ink)}
+.claim{font-size:19px;font-weight:700;line-height:1.6}
+#nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+#nav button{min-height:48px;border-radius:10px;background:var(--wall);text-align:center}#nav button:disabled{opacity:.4}
+#hint{color:var(--soft);font-size:14px}
+#play footer{margin-top:auto;display:grid;gap:8px}
+.cl{border-top:1px solid #ccd6d1;padding:10px 0}
+.cl div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.cl div button{min-height:48px;border:2px solid #8fa39e;border-radius:8px;text-align:center}
+.cl div .on{background:var(--pen);border-color:var(--ink);font-weight:700}
+#res h1{font-size:28px}
+#res .slide{margin-top:12px}#res h3{font-size:15px;margin-top:14px}#res h3:first-child{margin-top:0}
+.mk{padding:8px 10px;margin-top:8px;border-left:4px solid var(--ok);background:#e4f0e9}.mk.ng{border-color:var(--ng);background:#f8e6e0}
+.mk b{display:block;font-size:14px}.mk p{font-size:15px;margin-top:6px}
+#res .go{margin-top:16px}
+#mine{margin-top:18px}
+#sayBox{background:var(--pen);color:var(--ink);border-radius:14px 14px 14px 0;padding:14px 16px;margin-top:14px;font-size:18px;line-height:1.7}
+#data{display:grid;gap:14px}
+#io{width:100%;height:140px;font:16px/1.4 monospace;background:var(--slide);color:var(--ink);border:0;border-radius:6px;padding:10px}
+</style></head><body>
+<main id="home"><h1>その場の一言</h1><p>発表の抜けに気づき、次につながる一言を返す練習。</p>
+ <p class="warn" id="homeWarn" hidden>記録を読めませんでした。「記録の書き出しと取り込み」を見てください。</p>
+ <button class="go" id="start"></button>
+ <h2>抜けの型ごとの正解</h2><ul id="types"></ul>
+ <div id="foot"><button class="txt" id="goData">記録の書き出しと取り込み</button><span id="ver"></span></div></main>
+<main id="play" hidden><div id="bar"><div id="top"><p id="count"></p><span id="clock" role="timer"></span><button class="txt" id="quit">やめる</button></div><div id="rest"><i></i></div></div>
+ <div id="ready"><div><p id="kind"></p><h1 id="ttl"></h1></div><p id="how"></p><button class="go" id="begin"></button></div>
+ <div id="stage"></div>
+ <footer id="act"><p id="hint"></p><button class="go" id="answer"></button></footer></main>
+<main id="res" hidden></main>
+<main id="data" hidden><h1>記録の書き出しと取り込み</h1>
+ <p class="warn" id="dataWarn" hidden>保存した記録を読めませんでした。元のデータは残してあり、上書きしていません。先に「書き出す」で元のデータをコピーしてください。取り込むと、新しい記録で始められます。</p>
+ <p>アプリを消すと記録も消えます。書き出した文字を、メモなどに貼って保存してください。取り込むと、今の記録に足されます。</p>
+ <button class="go" id="copy">書き出す (コピー)</button><textarea id="io" aria-label="書き出した文字" placeholder="書き出した文字をここに貼り付ける"></textarea>
+ <button class="go" id="take">取り込む</button><p id="ioMsg" role="status"></p><button class="txt" id="dataBack">もどる</button></main>
+<script src="questions.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),LIMIT={spot:90,read:30},KIND={spot:'抜け探し',read:'比較の読み取り'};
+// 記録。読めないときは空とみなさず、保存を止めて元データを残す
+const KEY='sonoba.log.v1',BROKEN_KEY='sonoba.log.broken';
+const parse=t=>{const o=JSON.parse(t);if(!o||o.v!==1||!Array.isArray(o.log)||o.log.some(e=>!e||typeof e.id!=='string'||!Number.isFinite(e.t)||typeof e.ok!=='boolean'))throw new Error('形式が違う');return o.log};
+let log=[],rawBad=null,loadFailed=false;
+try{rawBad=localStorage.getItem(KEY);if(rawBad!==null)log=parse(rawBad);rawBad=null}catch(e){loadFailed=true}
+const dump=l=>JSON.stringify({v:1,log:l});
+function store(l){if(loadFailed)return false;try{localStorage.setItem(KEY,dump(l));return true}catch(e){return false}}
+const version=()=>{try{return window.Android.getVersion()||'不明'}catch(e){return '開発用'}};
+
+let set=[],n=0,q,page,ans,left,tick;
+function show(id){for(const x of['home','play','res','data'])$(x).hidden=x!==id;scrollTo(0,0)}
+function home(){clearInterval(tick);show('home');$('ver').textContent='v'+version();$('homeWarn').hidden=!loadFailed;
+ const done=log.filter(e=>day(e.t)===day(Date.now())).length;$('start').textContent=done?`もう3問やる (今日は${done}問)`:'今日の3問を始める';
+ $('types').innerHTML=byType(log).map(r=>`<li>${r.type}<span>${r.n?`${r.n}回中 ${r.ok}回`:'まだ'}</span></li>`).join('')}
+$('start').onclick=()=>{set=pickNext(log,Date.now());n=0;ready()};
+function ready(){q=set[n];show('play');$('stage').innerHTML='';$('act').hidden=true;$('ready').hidden=false;left=LIMIT[q.kind];time();
+ $('count').textContent=`${n+1} / ${set.length}`;$('kind').textContent=`${KIND[q.kind]} | ${q.field}`;$('ttl').textContent=q.title;
+ $('how').textContent=q.kind==='spot'?'スライドは4枚。最後の結論を揺るがす、原因の箇所を1つ選んでください。':'図を見て、3つの文を「言える」「言えない」に分けてください。';$('begin').textContent=`始める (${left}秒)`}
+function time(){const s=Math.max(0,Math.ceil(left));$('clock').textContent=s+'秒';$('rest').firstChild.style.transform=`scaleX(${Math.max(0,left)/LIMIT[q.kind]})`}
+$('begin').onclick=()=>{$('ready').hidden=true;$('act').hidden=false;page=0;ans=q.kind==='spot'?null:q.claims.map(()=>null);draw();
+ let last=performance.now();tick=setInterval(()=>{const now=performance.now();if(!document.hidden)left-=Math.min(1,(now-last)/1000);last=now;time();if(left<=0)finish(true)},200)};
+function draw(){
+ if(q.kind==='spot'){const s=q.slides[page],end=q.slides.length-1;
+  $('stage').innerHTML=`<section class="slide"><h2>${s.h}</h2>${s.fig?s.fig():''}${s.claim?`<p class="claim">${s.claim}</p>`:''}${(s.lines||[]).map((l,i)=>{const on=ans&&ans[0]===page&&ans[1]===i;return`<button class="ln${on?' on':''}" aria-pressed="${on}" data-l="${i}">${l[0]}</button>`}).join('')}</section><div id="nav" style="margin-top:12px"><button data-go="-1" ${page?'':'disabled'}>前へ</button><span>${page+1} / ${end+1}</span><button data-go="1" ${page<end?'':'disabled'}>次へ</button></div>`;
+  $('hint').textContent=ans?`選んだ箇所: ${ans[0]+1}枚目「${q.slides[ans[0]].h}」`:'怪しい行をタップ。前のスライドにも戻れます。';$('answer').textContent='ここを指摘する';$('answer').disabled=!ans}
+ else{$('stage').innerHTML=`<section class="slide"><h2>${q.title}</h2><p>${q.setup}</p>${q.fig()}${q.claims.map((c,i)=>`<div class="cl"><p>${c[0]}</p><div>${[[true,'言える'],[false,'言えない']].map(([v,t])=>`<button data-c="${i}" data-v="${v}" class="${ans[i]===v?'on':''}" aria-pressed="${ans[i]===v}">${t}</button>`).join('')}</div></div>`).join('')}</section>`;
+  $('hint').textContent='';$('answer').textContent='これで答える';$('answer').disabled=ans.includes(null)}}
+$('stage').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go){page+=+d.go;draw();scrollTo(0,0)}else if(d.l){ans=[page,+d.l];draw()}else if(d.c){ans[+d.c]=d.v==='true';draw()}};
+$('answer').onclick=()=>finish(false);
+function finish(late){clearInterval(tick);const ok=grade(q,ans);log.push({id:q.id,t:Date.now(),ok});const saved=store(log);
+ const mark=(good,head,t,note)=>`<div class="mk${good?'':' ng'}"><b>${head}</b>${t}${note?`<p>${note}</p>`:''}</div>`;let m='';
+ if(q.kind==='spot'){const mine=ans&&q.slides[ans[0]].lines[ans[1]];
+  if(mine&&!ok)m+=mark(false,'選んだ箇所',mine[0],mine[1]);
+  q.slides.forEach((s,i)=>(s.lines||[]).forEach(l=>{if(l[2])m+=mark(true,`抜けの原因 (${i+1}枚目)${l===mine?' - 選んだ箇所':''}`,l[0])}))}
+ else m=q.claims.map((c,i)=>mark(ans[i]===c[1],`正解は「${c[1]?'言える':'言えない'}」${ans[i]===c[1]?'':ans[i]===null?' (未回答)':` / 答えは「${ans[i]?'言える':'言えない'}」`}`,c[0],c[2])).join('');
+ $('res').innerHTML=`<h1>${ok?'正解':late&&(q.kind==='spot'?!ans:ans.includes(null))?'時間切れ':'不正解'}</h1><p>抜けの型: ${q.type}</p>${saved||loadFailed?'':'<p class="warn">この回答を保存できませんでした。</p>'}
+ <section class="slide">${q.kind==='spot'?`<h3>発表者の結論</h3><p>${q.slides.at(-1).claim}</p>`:''}${m}<h3>何が問題か</h3><p>${q.why}</p><h3>結論はどう変わるか</h3><p>${q.change}</p></section>
+ <p id="mine">発表者に何と言いますか? 先に声に出してみてください。</p><button class="go" id="reveal">模範例を見る</button><div id="said" hidden><p id="sayBox">${q.say}</p><button class="go" id="next">${n<set.length-1?'次の問題':'終わる'}</button></div>`;
+ $('reveal').onclick=()=>{$('reveal').hidden=true;$('said').hidden=false;$('said').scrollIntoView({block:'nearest'})};
+ $('next').onclick=()=>{if(++n<set.length)ready();else home()};show('res')}
+$('quit').onclick=home;
+
+function data(){show('data');$('dataWarn').hidden=!loadFailed;$('io').value='';$('ioMsg').textContent=''}
+$('goData').onclick=data;$('dataBack').onclick=home;
+$('copy').onclick=async()=>{const t=loadFailed?rawBad||'':dump(log);$('io').value=t;let ok=false;
+ try{window.Android.copyText(t);ok=true}catch(e){try{await navigator.clipboard.writeText(t);ok=true}catch(e2){}}
+ $('ioMsg').textContent=ok?'コピーしました':'コピーできませんでした。上の文字を選んでコピーしてください'};
+$('take').onclick=()=>{let add;try{add=parse($('io').value.trim())}catch(e){$('ioMsg').textContent='読み取れません。書き出した文字を、そのまま全部貼り付けてください';return}
+ const has=new Set(log.map(e=>e.id+e.t)),fresh=add.filter(e=>!has.has(e.id+e.t)),all=[...log,...fresh].sort((a,b)=>a.t-b.t);
+ if(loadFailed){try{if(rawBad!==null)localStorage.setItem(BROKEN_KEY,rawBad)}catch(e){$('ioMsg').textContent='保存できませんでした';return}loadFailed=false;rawBad=null}
+ if(!store(all)){$('ioMsg').textContent='保存できませんでした';return}
+ log=all;$('dataWarn').hidden=true;$('ioMsg').textContent=`${fresh.length}件の記録を取り込みました`};
+// Androidの戻るボタン。最初の画面なら false を返し、アプリを閉じる
+window.appBack=()=>{if(!$('home').hidden)return false;home();return true};
+home();
+}
+</script></body></html>

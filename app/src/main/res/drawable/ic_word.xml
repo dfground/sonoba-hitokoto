@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- スライドの怪しい1行と、そこへの吹き出し。108dp の安全領域(中央66dp)に収める -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FBFAF5" android:pathData="M29,32 h50 a4,4 0 0 1 4,4 v28 a4,4 0 0 1 -4,4 h-14 l-10,12 v-12 h-26 a4,4 0 0 1 -4,-4 v-28 a4,4 0 0 1 4,-4 Z" />
+    <path android:fillColor="#FFC93C" android:pathData="M32,45 h44 v10 h-44 Z" />
+    <path android:strokeColor="#16302F" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M35,40 h26 M35,50 h38 M35,60 h30" />
+</vector>
