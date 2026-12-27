@@ -1,0 +1,68 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KS_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test questions
+        run: node tests/questions.test.js
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # 署名鍵が Secrets にあれば使う(毎回同じ鍵で署名すると、アプリを消さずに上書き更新できる)
+      - name: Prepare signing key
+        run: |
+          if [ -n "$KS_BASE64" ]; then
+            echo "$KS_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Signing with the release key from secrets"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::署名鍵が Secrets に未登録です。使い捨ての鍵で最新版を出すと、後の更新でアンインストールが必要になるため止めました。"
+            exit 1
+          else
+            echo "::warning::署名鍵が Secrets に未登録です。この試用版は使い捨ての鍵で署名されます。"
+          fi
+
+      - name: Build APK
+        run: gradle --no-daemon assembleRelease
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/release/app-release.apk sonoba-hitokoto.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonoba-hitokoto-apk
+          path: sonoba-hitokoto.apk
+
+      # リリース(最新版APK)は main に入ったときだけ作る。PRでは上の試用版zipだけ
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: その場の一言 v1.0.${{ github.run_number }}
+          make_latest: true
+          files: sonoba-hitokoto.apk
+          body: |
+            スマホで下の sonoba-hitokoto.apk をタップしてダウンロードし、開いてインストールしてください。
